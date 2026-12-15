@@ -127,33 +127,27 @@ export async function fetchAmenitiesInRelation(
     const sparqlQuery = `
 PREFIX osmkey: <https://www.openstreetmap.org/wiki/Key:>
 PREFIX osmrel: <https://www.openstreetmap.org/relation/>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-PREFIX osm: <https://www.openstreetmap.org/>
-PREFIX ogc: <http://www.opengis.net/rdf#>
 PREFIX geo: <http://www.opengis.net/ont/geosparql#>
 PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
 SELECT ?id ?name ?centroid WHERE {
-  osmrel:${relationId} ogc:sfIntersects ?id .
-  ?id osmkey:name ?name .
-  ?id geo:hasGeometry/geo:asWKT ?geometry .
-  BIND(geof:centroid(?geometry) AS ?centroid)
-  FILTER NOT EXISTS { ?id osmkey:brand:wikidata ?wikidata . }
+  osmrel:${relationId} geo:hasGeometry/geo:asWKT ?area_geometry .
+  ?id osmkey:name ?name ;
+      geo:hasGeometry/geo:asWKT ?geometry .
+  FILTER geof:sfIntersects(?area_geometry, ?geometry)
+  BIND (geof:centroid(?geometry) AS ?centroid)
+  FILTER NOT EXISTS {
+    ?id osmkey:brand:wikidata ?wikidata .
+  }
   {
-    VALUES ?amenity_types {
-      "restaurant" "bar" "pub" "fast_food" "cafe"
-    }
+    VALUES ?amenity_types { "restaurant" "bar" "pub" "fast_food" "cafe" }
     ?id osmkey:amenity ?amenity_types .
   }
-  UNION
-  {
-    ?id osmkey:shop "beauty" .
-    ?id osmkey:beauty "nails" .
+  UNION {
+    ?id osmkey:shop "beauty" ;
+        osmkey:beauty "nails" .
   }
-  UNION
-  {
-    VALUES ?tourism_types {
-      "hotel" "motel" "hostel" "resort"
-    }
+  UNION {
+    VALUES ?tourism_types { "hotel" "motel" "hostel" "resort" }
     ?id osmkey:tourism ?tourism_types .
   }
 }
